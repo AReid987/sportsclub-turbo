@@ -1,5 +1,5 @@
 {
-  "extends": "@repo/typescript-config/react-library.json",
+  "extends": "@sportsclub/typescript-config/react-library.json",
   "compilerOptions": {
     "outDir": "dist"
   },

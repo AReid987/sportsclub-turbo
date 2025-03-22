@@ -1,3 +1,9 @@
+---
+runme:
+  id: 01JPY385BH257JVRVTBZJZPD0B
+  version: v3
+---
+
 # Turborepo starter
 
 This Turborepo starter is maintained by the Turborepo core team.
@@ -6,7 +12,7 @@ This Turborepo starter is maintained by the Turborepo core team.
 
 Run the following command:
 
-```sh
+```sh {"id":"01JPY385BH257JVRVTBG1WEQ25"}
 npx create-turbo@latest
 ```
 
@@ -18,9 +24,9 @@ This Turborepo includes the following packages/apps:
 
 - `docs`: a [Next.js](https://nextjs.org/) app
 - `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+- `@sportsclub/ui`: a stub React component library shared by both `web` and `docs` applications
+- `@sportsclub/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
+- `@sportsclub/typescript-config`: `tsconfig.json`s used throughout the monorepo
 
 Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
 
@@ -36,7 +42,7 @@ This Turborepo has some additional tools already setup for you:
 
 To build all apps and packages, run the following command:
 
-```
+```sh {"id":"01JPY385BH257JVRVTBKHRH461"}
 cd my-turborepo
 pnpm build
 ```
@@ -45,7 +51,7 @@ pnpm build
 
 To develop all apps and packages, run the following command:
 
-```
+```sh {"id":"01JPY385BH257JVRVTBP8QPHYB"}
 cd my-turborepo
 pnpm dev
 ```
@@ -59,7 +65,7 @@ Turborepo can use a technique known as [Remote Caching](https://turbo.build/repo
 
 By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
 
-```
+```sh {"id":"01JPY385BH257JVRVTBPM06Z9Z"}
 cd my-turborepo
 npx turbo login
 ```
@@ -68,7 +74,7 @@ This will authenticate the Turborepo CLI with your [Vercel account](https://verc
 
 Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
 
-```
+```sh {"id":"01JPY385BH257JVRVTBSRFPM4G"}
 npx turbo link
 ```
 
