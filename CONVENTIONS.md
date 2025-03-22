@@ -1,21 +1,21 @@
 # devLog XPRT Conventions
 
 ## Overview
-    
+
 - This Conventions file provides a set of guidelines and best practices for the devLog XPRT project.
 
 ## Purpose
 
-### These conventions ensure that 
+### These conventions ensure that
 
-  - There is a clear and consistent approach to 
-    - coding
-    - documentation
-    - project structure.
-  - There is a single source of truth for which package management tools to use.
-  - All parts of the project are documented
-  - All code is linted and formatted
-  - All code is tested
+- There is a clear and consistent approach to
+  - coding
+  - documentation
+  - project structure.
+- There is a single source of truth for which package management tools to use.
+- All parts of the project are documented
+- All code is linted and formatted
+- All code is tested
 
 ## Use Cases
 
@@ -28,7 +28,7 @@
 
 ### JavaScript, Typescript, & Node.js
 
-- DO NOT use 
+- DO NOT use
   - `npm`
   - `yarn`
 - ALWAYS use
@@ -50,7 +50,7 @@
   - For example `pdm list`
 - Add a python package to the `pyproject.toml` file with `pdm add <package-name>`
 - Python packages and apps are created with the commands:
-  - `pdm init` 
+  - `pdm init`
   - `source .venv/bin/activate`
 
 ### Turborepo
@@ -69,8 +69,8 @@
   - The package.json file should have the field `"name"` set to the name of the app or package with `@devlog-xprt/` prefix.
   - The package.json file should have the field `"version"` set to "0.0.0".
 - Apps and packages have a README.md file.
-  - The README.md file should 
-    - give a high level overview of the app or package. 
+  - The README.md file should
+    - give a high level overview of the app or package.
     - include installation instructions, usage instructions, and any other relevant information.
 
 ## Coding

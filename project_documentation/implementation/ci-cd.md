@@ -108,9 +108,11 @@
         module.exports = {
             prompt: {
         scopes: [...packages, ...apps],
-        enableMultipleScopes: true, 
+        enableMultipleScopes: true,
         scopeEnumSeparator: ","
     }
+
 }
-    </code>
+</code>
+
 </div>
