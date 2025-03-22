@@ -8,7 +8,8 @@
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
     "commit": "cz",
-    "commit:ai": "git add -A && ./scripts/commit-ai.sh"
+    "commit:ai": "./scripts/commit-ai.sh",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.8.0",
@@ -20,6 +21,7 @@
     "enquirer": "^2.4.1",
     "inquirer": "^9.0.0",
     "lefthook": "^1.11.3",
+    "lint-staged": "^15.5.0",
     "prettier": "^3.5.3",
     "turbo": "^2.4.4",
     "typescript": "5.8.2"
