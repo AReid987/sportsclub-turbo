@@ -42,10 +42,13 @@ function getStagedChanges() {
   }
 }
 
-// Generate commit message using Ollama
+// Generate commit message using Ollama with retry logic
 async function generateCommitMessage(diff, type, scopes) {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const scopeText = scopes.length > 0 ? `(${scopes.join(',')})` : '';
+    
+    // Limit the diff size to avoid overwhelming the API
+    const truncatedDiff = diff.length > 5000 ? diff.substring(0, 5000) + "\n... [diff truncated for brevity]" : diff;
     
     const prompt = `
 You are an expert developer helping write a concise and informative git commit message.
@@ -53,7 +56,7 @@ The commit is of type: ${type}${scopeText ? ` with scopes: ${scopeText}` : ''}
 
 Here is the git diff of the staged changes:
 \`\`\`
-${diff}
+${truncatedDiff}
 \`\`\`
 
 Please generate a short, clear commit message (50-70 characters) that follows conventional commit format.
@@ -61,54 +64,88 @@ The message should be in the format "${type}${scopeText}: <description>"
 Do not include the type or scope prefix in your response, just provide the commit message text.
 `;
 
-    const data = JSON.stringify({
-      model: 'gemma3',
-      prompt: prompt,
-      stream: false
-    });
-
-    const options = {
-      hostname: 'localhost',
-      port: 11434,
-      path: '/api/generate',
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Content-Length': data.length
-      }
-    };
-
-    const req = http.request(options, (res) => {
-      let responseData = '';
-
-      res.on('data', (chunk) => {
-        responseData += chunk;
-      });
-
-      res.on('end', () => {
-        try {
-          const parsedData = JSON.parse(responseData);
-          if (parsedData && parsedData.response) {
-            resolve(parsedData.response.trim());
-          } else {
-            console.error('Unexpected response format from Ollama:', responseData);
-            resolve('update project configuration'); // Default message if we can't parse the response
-          }
-        } catch (error) {
-          console.error('Error parsing Ollama response:', error);
-          console.error('Raw response:', responseData);
-          resolve('update project configuration'); // Default message if we can't parse the response
+    // Try using execSync to call Ollama CLI instead of the API
+    try {
+      console.log("Generating commit message with Ollama CLI...");
+      const result = execSync(`echo "${prompt.replace(/"/g, '\\"')}" | ollama run gemma3 --silent`, { 
+        maxBuffer: 1024 * 1024 // Increase buffer size to 1MB
+      }).toString();
+      
+      // Clean up the response - take only the first paragraph
+      const cleanedResult = result.split('\n\n')[0].trim();
+      resolve(cleanedResult || "update project configuration");
+      return;
+    } catch (error) {
+      console.log("Ollama CLI failed, falling back to API...");
+      console.error("CLI Error:", error.message);
+      
+      // Fall back to API approach
+      const data = JSON.stringify({
+        model: 'gemma3',
+        prompt: prompt,
+        stream: false,
+        options: {
+          temperature: 0.3,
+          top_p: 0.9,
+          max_tokens: 100
         }
       });
-    });
 
-    req.on('error', (error) => {
-      console.error('Error making request to Ollama:', error);
-      resolve('update project configuration'); // Default message if request fails
-    });
+      const options = {
+        hostname: 'localhost',
+        port: 11434,
+        path: '/api/generate',
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': data.length
+        },
+        timeout: 10000 // 10 second timeout
+      };
 
-    req.write(data);
-    req.end();
+      const req = http.request(options, (res) => {
+        let responseData = '';
+
+        res.on('data', (chunk) => {
+          responseData += chunk;
+        });
+
+        res.on('end', () => {
+          try {
+            const parsedData = JSON.parse(responseData);
+            if (parsedData && parsedData.response) {
+              resolve(parsedData.response.trim());
+            } else {
+              console.error('Unexpected response format from Ollama:', responseData);
+              resolve('update project configuration'); // Default message if we can't parse the response
+            }
+          } catch (error) {
+            console.error('Error parsing Ollama response:', error);
+            console.error('Raw response:', responseData);
+            resolve('update project configuration'); // Default message if we can't parse the response
+          }
+        });
+      });
+
+      req.on('error', (error) => {
+        console.error('Error making request to Ollama:', error);
+        resolve('update project configuration'); // Default message if request fails
+      });
+
+      req.on('timeout', () => {
+        console.error('Request to Ollama timed out');
+        req.destroy();
+        resolve('update project configuration');
+      });
+
+      req.write(data);
+      req.end();
+      
+      // Set a timeout as a backup in case the request hangs
+      setTimeout(() => {
+        resolve('update project configuration');
+      }, 15000); // 15 seconds total timeout
+    }
   });
 }
 
@@ -223,7 +260,7 @@ async function main() {
     if (useMessage) {
       // Use the generated message
       try {
-        execSync(`git commit -m "${fullMessage}"`);
+        execSync(`git commit -m "${fullMessage.replace(/"/g, '\\"')}"`);
         console.log('Commit successful!');
       } catch (error) {
         console.error('Error creating commit:', error.message);

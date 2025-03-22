@@ -62,7 +62,7 @@ To use Gemma 3 for AI-assisted commit messages:
 We've created a custom script for AI-assisted commits that bypasses git hooks:
 
 1. The script is located at `scripts/commit-ai.sh`
-2. It uses Ollama's API directly to generate commit messages based on staged changes
+2. It uses Ollama's CLI or API to generate commit messages based on staged changes
 3. Run it with `pnpm commit:ai`
 
 The script will:
@@ -76,10 +76,16 @@ The script will:
 
 ### Troubleshooting
 
-If you encounter issues with the Ollama API response, the script will fall back to a default commit message. Common issues include:
+If you encounter issues with the Ollama API response, the script will:
+1. First try using the Ollama CLI directly (`ollama run gemma3`)
+2. Fall back to the API if the CLI approach fails
+3. Use a default commit message if both approaches fail
+
+Common issues include:
 - Ollama not running (start with `ollama serve`)
 - Network connectivity issues
 - Unexpected API response format
+- Timeout issues with large diffs
 
 ## Configuration Files
 
@@ -88,4 +94,4 @@ If you encounter issues with the Ollama API response, the script will fall back 
 - **lefthook.yml**: Git hooks configuration
 - **.czrc**: Commitizen configuration file
 - **scripts/commit-ai.sh**: Custom script for AI-assisted commits
-- **scripts/generate-commit-message.js**: Node.js script that interacts with Ollama API
+- **scripts/generate-commit-message.js**: Node.js script that interacts with Ollama
