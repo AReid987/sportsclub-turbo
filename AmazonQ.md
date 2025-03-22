@@ -12,6 +12,7 @@ This document outlines the setup of our Turborepo monorepo with commitizen and c
 - czg: CLI tool for cz-git
 - lefthook: Git hooks manager
 - @commitlint/cli and @commitlint/config-conventional: For commit message linting
+- enquirer: Interactive CLI prompts for our custom AI commit script
 
 ## Commit Message Configuration
 
@@ -37,7 +38,7 @@ pnpm commit:ai
 
 The commit flow will:
 1. Prompt you to select a commit type (feat, fix, docs, etc.)
-2. Allow you to select one or more scopes from a checkbox list (for regular commits)
+2. Allow you to select one or more scopes from a checkbox list
 3. Help you write a commit message (with AI assistance when using `commit:ai`)
 4. Add appropriate emojis based on the commit type
 
@@ -66,11 +67,12 @@ We've created a custom script for AI-assisted commits that bypasses git hooks:
 
 The script will:
 1. Check if there are staged changes
-2. Ask you to select a commit type
-3. Send the git diff to Ollama's Gemma 3 model
-4. Generate a commit message based on the changes
-5. Ask if you want to use the generated message
-6. Create the commit with the selected message
+2. Present an interactive menu to select a commit type using arrow keys
+3. Show a checkbox selection for scopes (automatically detected from apps and packages)
+4. Send the git diff to Ollama's Gemma 3 model
+5. Generate a commit message based on the changes
+6. Ask if you want to use the generated message
+7. Create the commit with the selected message
 
 ### Troubleshooting
 

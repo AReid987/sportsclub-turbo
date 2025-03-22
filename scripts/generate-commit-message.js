@@ -1,8 +1,36 @@
 #!/usr/bin/env node
 
 const { execSync } = require('child_process');
-const { createInterface } = require('readline');
+const fs = require('fs');
+const path = require('path');
 const http = require('http');
+const { Select, MultiSelect } = require('enquirer');
+
+// Get all app and package directories for scopes
+const getDirectories = (source) => {
+  try {
+    return fs.readdirSync(source, { withFileTypes: true })
+      .filter(dirent => dirent.isDirectory())
+      .map(dirent => dirent.name);
+  } catch (error) {
+    return [];
+  }
+};
+
+// Get scopes from apps and packages directories
+const getScopes = () => {
+  const scopes = [];
+  const rootDir = path.resolve(__dirname, '..');
+  
+  try {
+    const apps = getDirectories(path.join(rootDir, 'apps'));
+    const packages = getDirectories(path.join(rootDir, 'packages'));
+    
+    return [...apps, ...packages];
+  } catch (error) {
+    return scopes;
+  }
+};
 
 // Get the staged changes
 function getStagedChanges() {
@@ -14,21 +42,14 @@ function getStagedChanges() {
   }
 }
 
-// Get the commit type from command line arguments
-function getCommitType() {
-  const args = process.argv.slice(2);
-  if (args.length > 0) {
-    return args[0];
-  }
-  return null;
-}
-
 // Generate commit message using Ollama
-async function generateCommitMessage(diff, type) {
+async function generateCommitMessage(diff, type, scopes) {
   return new Promise((resolve, reject) => {
+    const scopeText = scopes.length > 0 ? `(${scopes.join(',')})` : '';
+    
     const prompt = `
 You are an expert developer helping write a concise and informative git commit message.
-The commit is of type: ${type}
+The commit is of type: ${type}${scopeText ? ` with scopes: ${scopeText}` : ''}
 
 Here is the git diff of the staged changes:
 \`\`\`
@@ -36,8 +57,8 @@ ${diff}
 \`\`\`
 
 Please generate a short, clear commit message (50-70 characters) that follows conventional commit format.
-The message should start with the type "${type}" followed by a brief description.
-Do not include the type prefix in your response, just provide the commit message text.
+The message should be in the format "${type}${scopeText}: <description>"
+Do not include the type or scope prefix in your response, just provide the commit message text.
 `;
 
     const data = JSON.stringify({
@@ -93,13 +114,6 @@ Do not include the type prefix in your response, just provide the commit message
 
 // Main function
 async function main() {
-  const commitType = getCommitType();
-  
-  if (!commitType) {
-    console.error('Please provide a commit type as an argument');
-    process.exit(1);
-  }
-
   const diff = getStagedChanges();
   
   if (!diff) {
@@ -107,33 +121,116 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(`Generating commit message for type: ${commitType}...`);
-  
+  // Define commit types with emojis
+  const types = [
+    { name: 'feat:     ✨  A new feature', value: 'feat' },
+    { name: 'fix:      🐛  A bug fix', value: 'fix' },
+    { name: 'docs:     📝  Documentation only changes', value: 'docs' },
+    { name: 'style:    💄  Changes that do not affect the meaning of the code', value: 'style' },
+    { name: 'refactor: ♻️   A code change that neither fixes a bug nor adds a feature', value: 'refactor' },
+    { name: 'perf:     ⚡️  A code change that improves performance', value: 'perf' },
+    { name: 'test:     ✅  Adding missing tests or correcting existing tests', value: 'test' },
+    { name: 'build:    📦️  Changes that affect the build system or external dependencies', value: 'build' },
+    { name: 'ci:       🎡  Changes to our CI configuration files and scripts', value: 'ci' },
+    { name: 'chore:    🔨  Other changes that don\'t modify src or test files', value: 'chore' },
+    { name: 'revert:   ⏪️  Reverts a previous commit', value: 'revert' }
+  ];
+
+  // Prompt for commit type
+  const typePrompt = new Select({
+    name: 'commitType',
+    message: 'Select the type of change that you\'re committing:',
+    choices: types.map(type => type.name),
+    initial: 0
+  });
+
+  let selectedType;
   try {
-    const message = await generateCommitMessage(diff, commitType);
-    console.log('\nGenerated commit message:');
-    console.log(`${commitType}: ${message}`);
-    
-    // Ask user if they want to use this message
-    const rl = createInterface({
-      input: process.stdin,
-      output: process.stdout
+    const answer = await typePrompt.run();
+    selectedType = types.find(type => type.name === answer).value;
+  } catch (error) {
+    console.error('Commit type selection cancelled');
+    process.exit(1);
+  }
+
+  // Get available scopes
+  const availableScopes = getScopes();
+  availableScopes.push('custom', 'empty');
+
+  // Prompt for scopes if available
+  let selectedScopes = [];
+  if (availableScopes.length > 0) {
+    const scopePrompt = new MultiSelect({
+      name: 'commitScopes',
+      message: 'Select the scope(s) this component affects:',
+      choices: availableScopes,
+      result(names) {
+        return this.map(names);
+      }
     });
 
-    rl.question('\nUse this message? (Y/n) ', (answer) => {
-      if (answer.toLowerCase() !== 'n') {
-        // Use the generated message
-        try {
-          execSync(`git commit -m "${commitType}: ${message}"`);
-          console.log('Commit successful!');
-        } catch (error) {
-          console.error('Error creating commit:', error.message);
+    try {
+      const scopeAnswers = await scopePrompt.run();
+      
+      // Handle custom scope
+      if (scopeAnswers.custom) {
+        const { Input } = require('enquirer');
+        const customScopePrompt = new Input({
+          name: 'customScope',
+          message: 'Enter custom scope:'
+        });
+        
+        const customScope = await customScopePrompt.run();
+        if (customScope) {
+          delete scopeAnswers.custom;
+          scopeAnswers[customScope] = true;
         }
-      } else {
-        console.log('Commit aborted. You can create your commit manually.');
       }
-      rl.close();
+      
+      // Remove 'empty' from scopes if selected
+      if (scopeAnswers.empty) {
+        delete scopeAnswers.empty;
+      }
+      
+      selectedScopes = Object.keys(scopeAnswers);
+    } catch (error) {
+      console.error('Scope selection cancelled');
+      process.exit(1);
+    }
+  }
+
+  console.log(`\nGenerating commit message for type: ${selectedType}${selectedScopes.length > 0 ? ` with scopes: ${selectedScopes.join(',')}` : ''}...`);
+  
+  try {
+    const message = await generateCommitMessage(diff, selectedType, selectedScopes);
+    
+    const scopeText = selectedScopes.length > 0 ? `(${selectedScopes.join(',')})` : '';
+    const fullMessage = `${selectedType}${scopeText}: ${message}`;
+    
+    console.log('\nGenerated commit message:');
+    console.log(fullMessage);
+    
+    // Ask user if they want to use this message
+    const { Confirm } = require('enquirer');
+    const confirmPrompt = new Confirm({
+      name: 'useMessage',
+      message: 'Use this message?',
+      initial: true
     });
+
+    const useMessage = await confirmPrompt.run();
+    
+    if (useMessage) {
+      // Use the generated message
+      try {
+        execSync(`git commit -m "${fullMessage}"`);
+        console.log('Commit successful!');
+      } catch (error) {
+        console.error('Error creating commit:', error.message);
+      }
+    } else {
+      console.log('Commit aborted. You can create your commit manually.');
+    }
   } catch (error) {
     console.error('Failed to generate commit message:', error);
     process.exit(1);
