@@ -9,9 +9,10 @@ const { Select, MultiSelect } = require('enquirer');
 // Get all app and package directories for scopes
 const getDirectories = (source) => {
   try {
-    return fs.readdirSync(source, { withFileTypes: true })
-      .filter(dirent => dirent.isDirectory())
-      .map(dirent => dirent.name);
+    return fs
+      .readdirSync(source, { withFileTypes: true })
+      .filter((dirent) => dirent.isDirectory())
+      .map((dirent) => dirent.name);
   } catch (error) {
     return [];
   }
@@ -21,11 +22,11 @@ const getDirectories = (source) => {
 const getScopes = () => {
   const scopes = [];
   const rootDir = path.resolve(__dirname, '..');
-  
+
   try {
     const apps = getDirectories(path.join(rootDir, 'apps'));
     const packages = getDirectories(path.join(rootDir, 'packages'));
-    
+
     return [...apps, ...packages];
   } catch (error) {
     return scopes;
@@ -46,10 +47,11 @@ function getStagedChanges() {
 async function generateCommitMessage(diff, type, scopes) {
   return new Promise((resolve) => {
     const scopeText = scopes.length > 0 ? `(${scopes.join(',')})` : '';
-    
+
     // Limit the diff size to avoid overwhelming the API
-    const truncatedDiff = diff.length > 5000 ? diff.substring(0, 5000) + "\n... [diff truncated for brevity]" : diff;
-    
+    const truncatedDiff =
+      diff.length > 5000 ? diff.substring(0, 5000) + '\n... [diff truncated for brevity]' : diff;
+
     const prompt = `
 You are an expert developer helping write a concise and informative git commit message.
 The commit is of type: ${type}${scopeText ? ` with scopes: ${scopeText}` : ''}
@@ -72,8 +74,8 @@ Do not include the type or scope prefix in your response, just provide the commi
       options: {
         temperature: 0.3,
         top_p: 0.9,
-        max_tokens: 100
-      }
+        max_tokens: 100,
+      },
     });
 
     const options = {
@@ -83,9 +85,9 @@ Do not include the type or scope prefix in your response, just provide the commi
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Content-Length': data.length
+        'Content-Length': data.length,
       },
-      timeout: 10000 // 10 second timeout
+      timeout: 10000, // 10 second timeout
     };
 
     const req = http.request(options, (res) => {
@@ -125,7 +127,7 @@ Do not include the type or scope prefix in your response, just provide the commi
 
     req.write(data);
     req.end();
-    
+
     // Set a timeout as a backup in case the request hangs
     setTimeout(() => {
       resolve('update project configuration');
@@ -136,7 +138,7 @@ Do not include the type or scope prefix in your response, just provide the commi
 // Main function
 async function main() {
   const diff = getStagedChanges();
-  
+
   if (!diff) {
     console.error('No staged changes found');
     process.exit(1);
@@ -148,27 +150,33 @@ async function main() {
     { name: 'fix:      🐛  A bug fix', value: 'fix' },
     { name: 'docs:     📝  Documentation only changes', value: 'docs' },
     { name: 'style:    💄  Changes that do not affect the meaning of the code', value: 'style' },
-    { name: 'refactor: ♻️   A code change that neither fixes a bug nor adds a feature', value: 'refactor' },
+    {
+      name: 'refactor: ♻️   A code change that neither fixes a bug nor adds a feature',
+      value: 'refactor',
+    },
     { name: 'perf:     ⚡️  A code change that improves performance', value: 'perf' },
     { name: 'test:     ✅  Adding missing tests or correcting existing tests', value: 'test' },
-    { name: 'build:    📦️  Changes that affect the build system or external dependencies', value: 'build' },
+    {
+      name: 'build:    📦️  Changes that affect the build system or external dependencies',
+      value: 'build',
+    },
     { name: 'ci:       🎡  Changes to our CI configuration files and scripts', value: 'ci' },
-    { name: 'chore:    🔨  Other changes that don\'t modify src or test files', value: 'chore' },
-    { name: 'revert:   ⏪️  Reverts a previous commit', value: 'revert' }
+    { name: "chore:    🔨  Other changes that don't modify src or test files", value: 'chore' },
+    { name: 'revert:   ⏪️  Reverts a previous commit', value: 'revert' },
   ];
 
   // Prompt for commit type
   const typePrompt = new Select({
     name: 'commitType',
-    message: 'Select the type of change that you\'re committing:',
-    choices: types.map(type => type.name),
-    initial: 0
+    message: "Select the type of change that you're committing:",
+    choices: types.map((type) => type.name),
+    initial: 0,
   });
 
   let selectedType;
   try {
     const answer = await typePrompt.run();
-    selectedType = types.find(type => type.name === answer).value;
+    selectedType = types.find((type) => type.name === answer).value;
   } catch (error) {
     console.error('Commit type selection cancelled');
     process.exit(1);
@@ -187,32 +195,32 @@ async function main() {
       choices: availableScopes,
       result(names) {
         return this.map(names);
-      }
+      },
     });
 
     try {
       const scopeAnswers = await scopePrompt.run();
-      
+
       // Handle custom scope
       if (scopeAnswers.custom) {
         const { Input } = require('enquirer');
         const customScopePrompt = new Input({
           name: 'customScope',
-          message: 'Enter custom scope:'
+          message: 'Enter custom scope:',
         });
-        
+
         const customScope = await customScopePrompt.run();
         if (customScope) {
           delete scopeAnswers.custom;
           scopeAnswers[customScope] = true;
         }
       }
-      
+
       // Remove 'empty' from scopes if selected
       if (scopeAnswers.empty) {
         delete scopeAnswers.empty;
       }
-      
+
       selectedScopes = Object.keys(scopeAnswers);
     } catch (error) {
       console.error('Scope selection cancelled');
@@ -220,27 +228,29 @@ async function main() {
     }
   }
 
-  console.log(`\nGenerating commit message for type: ${selectedType}${selectedScopes.length > 0 ? ` with scopes: ${selectedScopes.join(',')}` : ''}...`);
-  
+  console.log(
+    `\nGenerating commit message for type: ${selectedType}${selectedScopes.length > 0 ? ` with scopes: ${selectedScopes.join(',')}` : ''}...`
+  );
+
   try {
     const message = await generateCommitMessage(diff, selectedType, selectedScopes);
-    
+
     const scopeText = selectedScopes.length > 0 ? `(${selectedScopes.join(',')})` : '';
     const fullMessage = `${selectedType}${scopeText}: ${message}`;
-    
+
     console.log('\nGenerated commit message:');
     console.log(fullMessage);
-    
+
     // Ask user if they want to use this message
     const { Confirm } = require('enquirer');
     const confirmPrompt = new Confirm({
       name: 'useMessage',
       message: 'Use this message?',
-      initial: true
+      initial: true,
     });
 
     const useMessage = await confirmPrompt.run();
-    
+
     if (useMessage) {
       // Use the generated message
       try {

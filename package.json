@@ -6,12 +6,16 @@
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "format:biome": "biome format --write .",
+    "lint:biome": "biome lint .",
+    "check": "biome check --apply .",
     "check-types": "turbo run check-types",
     "commit": "cz",
     "commit:ai": "./scripts/commit-ai.sh",
     "prepare": "lefthook install"
   },
   "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
     "@commitlint/cli": "^19.8.0",
     "@commitlint/config-conventional": "^19.8.0",
     "@commitlint/cz-commitlint": "^19.8.0",
