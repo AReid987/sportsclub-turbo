@@ -1,6 +1,6 @@
-# Sports Club Turborepo Setup with Commitizen and cz-git
+# Sports Club Turborepo Setup with Commitizen, cz-git, and Biome
 
-This document outlines the setup of our Turborepo monorepo with commitizen and cz-git for standardized commit messages using Gemma 3 via Ollama.
+This document outlines the setup of our Turborepo monorepo with commitizen, cz-git for standardized commit messages, and Biome for code formatting and linting.
 
 ## Installed Dependencies
 
@@ -14,6 +14,7 @@ This document outlines the setup of our Turborepo monorepo with commitizen and c
 - @commitlint/cli and @commitlint/config-conventional: For commit message linting
 - enquirer: Interactive CLI prompts for our custom AI commit script
 - lint-staged: Run linters on git staged files
+- @biomejs/biome: Fast formatter and linter for JavaScript and TypeScript
 
 ## Commit Message Configuration
 
@@ -53,11 +54,27 @@ We use lefthook for managing git hooks:
 ## Lint-Staged Configuration
 
 Lint-staged is configured to:
-- Format all staged files with Prettier
-- Lint JavaScript/TypeScript files with ESLint
+- Format JavaScript/TypeScript/JSON files with Biome
+- Lint JavaScript/TypeScript files with Biome
+- Format other files (Markdown, CSS, etc.) with Prettier
 - Type check TypeScript files with TypeScript
 
 This ensures that only the files you're committing are checked, making the process faster and more efficient.
+
+## Biome Configuration
+
+We've configured Biome as our primary formatter and linter for JavaScript and TypeScript files:
+
+- **Formatting**: Uses 2-space indentation, 100 character line width, and single quotes
+- **Linting**: Enforces recommended rules with additional customizations
+- **Import Organization**: Automatically organizes imports
+
+Available commands:
+```bash
+pnpm format:biome   # Format files with Biome
+pnpm lint:biome     # Lint files with Biome
+pnpm check          # Check and apply safe fixes
+```
 
 ## Ollama Setup
 
@@ -99,5 +116,6 @@ If you encounter issues with the Ollama API response, the script will fall back 
 - **lefthook.yml**: Git hooks configuration
 - **.lintstagedrc.js**: Lint-staged configuration for checking staged files
 - **.czrc**: Commitizen configuration file
+- **biome.json**: Biome formatter and linter configuration
 - **scripts/commit-ai.sh**: Custom script for AI-assisted commits
 - **scripts/generate-commit-message.js**: Node.js script that interacts with Ollama
